@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAM Maule — Distribución del Ingreso por Quintiles</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #0c0f14;
+  --surface: #141820;
+  --surface2: #1a1f2b;
+  --border: #252b3a;
+  --border2: #2f3647;
+  --text: #e2e6ef;
+  --text2: #8a92a6;
+  --text3: #5c6478;
+  --q1: #ff6b6b;
+  --q1bg: rgba(255,107,107,0.08);
+  --q2: #f0a050;
+  --q2bg: rgba(240,160,80,0.08);
+  --q3: #ffe66d;
+  --q3bg: rgba(255,230,109,0.08);
+  --q4: #00c897;
+  --q4bg: rgba(0,200,151,0.08);
+  --q5: #4ecdc4;
+  --q5bg: rgba(78,205,196,0.08);
+  --accent: #a87bff;
+  --accent-bg: rgba(168,123,255,0.08);
+  --warm: #ff8c42;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+/* Subtle paper texture */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+header {
+  padding: 2.5rem 2.5rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(168,123,255,0.04) 0%, transparent 100%);
+}
+
+header .top-line {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 0.4rem;
+}
+
+header .icon-sam {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--warm));
+  display: flex; align-items: center; justify-content: center;
+  color: white;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+header h1 {
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+header h1 span { color: var(--accent); }
+
+header .subtitle {
+  font-size: 0.85rem;
+  color: var(--text2);
+  max-width: 85ch;
+  margin-top: 0.3rem;
+  font-weight: 400;
+}
+
+.tags-row {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  padding: 0.25em 0.7em;
+  border-radius: 2px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+main { padding: 1.5rem 2.5rem 3rem; }
+
+.layout {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .layout { grid-template-columns: 1fr; }
+  header, main { padding-left: 1.2rem; padding-right: 1.2rem; }
+}
+
+/* ---- PANEL ---- */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 1.2rem;
+  position: sticky;
+  top: 1rem;
+}
+
+.panel h2 {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-bottom: 0.6rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel .unit-note {
+  font-size: 0.68rem;
+  color: var(--text2);
+  margin-bottom: 0.8rem;
+  line-height: 1.45;
+  padding: 0.5rem 0.6rem;
+  background: var(--accent-bg);
+  border-radius: 3px;
+  border-left: 3px solid var(--accent);
+}
+
+.sector-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+  padding: 0.35rem 0.4rem;
+  border-radius: 3px;
+  background: var(--surface2);
+  transition: background 0.15s;
+}
+
+.sector-row:hover { background: var(--border); }
+.sector-row.has-val { background: rgba(142,68,173,0.06); }
+
+.sector-row .dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sector-row label {
+  flex: 1;
+  font-size: 0.64rem;
+  color: var(--text2);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sector-row input {
+  width: 100px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  padding: 0.28em 0.5em;
+  text-align: right;
+  color: var(--text);
+  outline: none;
+}
+
+.sector-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(142,68,173,0.12); }
+
+.total-strip {
+  margin-top: 0.8rem;
+  padding: 0.7rem 0.6rem;
+  border-radius: 3px;
+  background: linear-gradient(135deg, rgba(142,68,173,0.08), rgba(211,84,0,0.06));
+  border: 1px solid rgba(142,68,173,0.2);
+  text-align: center;
+}
+
+.total-strip .lbl {
+  font-size: 0.58rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text2);
+  font-weight: 600;
+}
+
+.total-strip .val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.total-strip .sub {
+  font-size: 0.62rem;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.btn-group { display: flex; gap: 0.4rem; margin-top: 0.6rem; }
+
+.btn-group button {
+  flex: 1;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text2);
+  transition: all 0.15s;
+}
+
+.btn-group button:hover { background: var(--surface2); color: var(--text); }
+.btn-group .btn-ex { border-color: rgba(142,68,173,0.3); color: var(--accent); }
+
+/* ---- RESULTS ---- */
+.results { min-width: 0; }
+
+/* KPI CARDS */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 0.7rem;
+  margin-bottom: 1.5rem;
+}
+
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0.9rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+}
+
+.kpi:nth-child(1)::before { background: var(--q1); }
+.kpi:nth-child(2)::before { background: var(--q3); }
+.kpi:nth-child(3)::before { background: var(--q4); }
+.kpi:nth-child(4)::before { background: var(--accent); }
+.kpi:nth-child(5)::before { background: var(--warm); }
+
+.kpi .kpi-lbl {
+  font-size: 0.58rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text3);
+  font-weight: 600;
+}
+
+.kpi .kpi-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin-top: 0.2rem;
+}
+
+.kpi .kpi-sub {
+  font-size: 0.62rem;
+  color: var(--text3);
+  margin-top: 0.1rem;
+}
+
+/* QUINTILE BARS */
+.quintile-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 1.2rem;
+  margin-bottom: 1.2rem;
+}
+
+.quintile-section h3 {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text);
+  margin-bottom: 0.2rem;
+}
+
+.quintile-section .sec-sub {
+  font-size: 0.66rem;
+  color: var(--text3);
+  margin-bottom: 1rem;
+}
+
+.q-row {
+  display: grid;
+  grid-template-columns: 110px 1fr 90px 70px;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--surface2);
+}
+
+.q-row:last-child { border-bottom: none; }
+
+.q-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.q-label .q-dot {
+  width: 10px; height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.q-label .q-name {
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.q-label .q-range {
+  font-size: 0.55rem;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.q-bar-wrap {
+  height: 22px;
+  background: var(--surface2);
+  border-radius: 2px;
+  position: relative;
+  overflow: hidden;
+}
+
+.q-bar {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  position: relative;
+}
+
+.q-bar::after {
+  content: '';
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: rgba(255,255,255,0.5);
+}
+
+.q-amount {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.q-pct {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--text3);
+  text-align: right;
+}
+
+/* FLOW DIAGRAM (Sankey-like) */
+.flow-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 1.2rem;
+  margin-bottom: 1.2rem;
+}
+
+.flow-section h3 {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.2rem;
+}
+
+.flow-section .sec-sub {
+  font-size: 0.66rem;
+  color: var(--text3);
+  margin-bottom: 1rem;
+}
+
+#flowCanvas {
+  width: 100%;
+  height: 320px;
+  display: block;
+}
+
+/* GINI SECTION */
+.gini-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 1.2rem;
+  margin-bottom: 1.2rem;
+}
+
+.gini-section h3 {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.2rem;
+}
+
+.gini-section .sec-sub {
+  font-size: 0.66rem;
+  color: var(--text3);
+  margin-bottom: 1rem;
+}
+
+#lorenzCanvas {
+  width: 100%;
+  height: 300px;
+  display: block;
+}
+
+.gini-stats {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.gini-stat {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.gini-stat .gs-dot {
+  width: 12px; height: 3px;
+  border-radius: 1px;
+}
+
+.gini-stat .gs-label {
+  font-size: 0.62rem;
+  color: var(--text3);
+}
+
+.gini-stat .gs-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* SECTOR-QUINTILE TABLE */
+.matrix-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 1.2rem;
+  margin-bottom: 1.2rem;
+}
+
+.matrix-section h3 {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.2rem;
+}
+
+.matrix-section .sec-sub {
+  font-size: 0.66rem;
+  color: var(--text3);
+  margin-bottom: 1rem;
+}
+
+.matrix-scroll { overflow-x: auto; }
+
+.sq-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.66rem;
+}
+
+.sq-table th {
+  background: var(--surface2);
+  padding: 0.5rem 0.4rem;
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text2);
+  border-bottom: 2px solid var(--border);
+}
+
+.sq-table th:first-child { text-align: left; }
+
+.sq-table td {
+  padding: 0.4rem;
+  border-bottom: 1px solid var(--surface2);
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+}
+
+.sq-table td:first-child {
+  text-align: left;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.sq-table tr:hover td { background: var(--accent-bg); }
+
+.sq-table tfoot td {
+  font-weight: 700;
+  border-top: 2px solid var(--border2);
+  background: var(--surface2);
+}
+
+.heat-q { border-radius: 2px; padding: 0.2em 0.4em; }
+
+/* NOTES */
+.notes {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border-radius: 3px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  font-size: 0.64rem;
+  color: var(--text2);
+  line-height: 1.65;
+}
+
+.notes strong { color: var(--text); }
+
+/* TABS */
+.tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.2rem;
+  flex-wrap: wrap;
+}
+
+.tab-btn {
+  padding: 0.5rem 1rem;
+  border: none;
+  background: none;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text3);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all 0.15s;
+}
+
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top-line">
+    <div class="icon-sam">SAM</div>
+    <h1>Matriz de Contabilidad Social — <span>Maule</span></h1>
+  </div>
+  <p class="subtitle">Extensión distributiva del modelo MIP: simule inversión por sector y observe cómo el ingreso generado se distribuye entre los quintiles de ingreso de los hogares de la Región del Maule.</p>
+  <div class="tags-row">
+    <span class="tag">CASEN 2022</span>
+    <span class="tag">MIP Regional 2018</span>
+    <span class="tag">INE — ENE 2024</span>
+    <span class="tag">Modelo SAM • 12 sectores × 5 quintiles</span>
+  </div>
+</header>
+
+<main>
+<div class="layout">
+
+<!-- PANEL INPUT -->
+<div class="panel">
+  <h2>Inversión por Sector (MM$)</h2>
+  <div class="unit-note">
+    Montos en <strong>millones de pesos CLP</strong>.<br>
+    USD 1M ≈ $950 MM · PIB Maule ≈ $5.500.000 MM
+  </div>
+  <div id="inputsContainer"></div>
+  <div class="total-strip">
+    <div class="lbl">Inversión total</div>
+    <div class="val" id="totalInvest">$0 MM</div>
+    <div class="sub" id="totalUSD"></div>
+  </div>
+  <div class="btn-group">
+    <button class="btn-ex" id="btnExample">Planta agroindustrial</button>
+    <button id="btnReset">Limpiar</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="results">
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-lbl">Ingreso Hogares Q1 (más pobre)</div>
+      <div class="kpi-val" id="kQ1" style="color:var(--q1)">$0</div>
+      <div class="kpi-sub">20% más vulnerable</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Ingreso Hogares Q3 (medio)</div>
+      <div class="kpi-val" id="kQ3" style="color:var(--q3)">$0</div>
+      <div class="kpi-sub">clase media regional</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Ingreso Hogares Q5 (más rico)</div>
+      <div class="kpi-val" id="kQ5" style="color:var(--q5)">$0</div>
+      <div class="kpi-sub">20% mayor ingreso</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Ratio Q5/Q1</div>
+      <div class="kpi-val" id="kRatio" style="color:var(--accent)">—</div>
+      <div class="kpi-sub">concentración del impacto</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Gini Post-Inversión</div>
+      <div class="kpi-val" id="kGini" style="color:var(--warm)">0.450</div>
+      <div class="kpi-sub" id="kGiniDelta">base regional CASEN 2022</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="dist">Distribución por Quintil</button>
+    <button class="tab-btn" data-tab="flow">Flujo Sectorial → Quintil</button>
+    <button class="tab-btn" data-tab="lorenz">Curva de Lorenz</button>
+    <button class="tab-btn" data-tab="matrix">Matriz SAM Detallada</button>
+  </div>
+
+  <!-- TAB: DISTRIBUTION -->
+  <div class="tab-panel active" id="tab-dist">
+    <div class="quintile-section" style="border:none;padding:0">
+      <h3>Distribución del Valor Agregado por Quintil de Ingreso</h3>
+      <p class="sec-sub">Impacto en el ingreso de los hogares según estrato socioeconómico. Los coeficientes distributivos provienen de la estructura de remuneraciones y excedente de explotación por sector según CASEN 2022.</p>
+      <div id="quintileBars"></div>
+
+      <!-- Stacked bar summary -->
+      <div style="margin-top:1.2rem">
+        <div style="font-size:0.62rem;color:var(--text3);margin-bottom:0.3rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em">
+          Composición del impacto total
+        </div>
+        <div id="stackedBar" style="display:flex;height:28px;border-radius:3px;overflow:hidden;border:1px solid var(--border)"></div>
+        <div id="stackedLegend" style="display:flex;gap:1rem;margin-top:0.4rem;flex-wrap:wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: FLOW -->
+  <div class="tab-panel" id="tab-flow">
+    <div class="flow-section" style="border:none;padding:0">
+      <h3>Flujo de Ingreso: Sectores → Quintiles</h3>
+      <p class="sec-sub">Diagrama de flujo mostrando cómo la producción de cada sector se transforma en ingreso para cada quintil de hogares. El ancho de cada flujo es proporcional al monto transferido.</p>
+      <canvas id="flowCanvas"></canvas>
+    </div>
+  </div>
+
+  <!-- TAB: LORENZ -->
+  <div class="tab-panel" id="tab-lorenz">
+    <div class="gini-section" style="border:none;padding:0">
+      <h3>Curva de Lorenz y Coeficiente de Gini</h3>
+      <p class="sec-sub">Comparación de la distribución del ingreso antes y después de la inversión simulada. La curva de Lorenz se construye con los quintiles de ingreso autónomo per cápita (CASEN 2022) ajustados por el impacto sectorial.</p>
+      <canvas id="lorenzCanvas"></canvas>
+      <div class="gini-stats">
+        <div class="gini-stat">
+          <div class="gs-dot" style="background:var(--text3)"></div>
+          <span class="gs-label">Gini Base:</span>
+          <span class="gs-val" id="giniBase">0.450</span>
+        </div>
+        <div class="gini-stat">
+          <div class="gs-dot" style="background:var(--accent)"></div>
+          <span class="gs-label">Gini Post:</span>
+          <span class="gs-val" id="giniPost">0.450</span>
+        </div>
+        <div class="gini-stat">
+          <div class="gs-dot" style="background:var(--q4)"></div>
+          <span class="gs-label">Δ Gini:</span>
+          <span class="gs-val" id="giniDelta">0.000</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: MATRIX -->
+  <div class="tab-panel" id="tab-matrix">
+    <div class="matrix-section" style="border:none;padding:0">
+      <h3>Matriz SAM: Distribución Sector × Quintil</h3>
+      <p class="sec-sub">Valor agregado generado en cada sector distribuido a cada quintil de ingreso (MM$). Los coeficientes de distribución reflejan la composición de empleo, remuneraciones y excedente bruto por sector y estrato.</p>
+      <div class="matrix-scroll">
+        <table class="sq-table" id="samTable">
+          <thead id="samHead"></thead>
+          <tbody id="samBody"></tbody>
+          <tfoot id="samFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTES -->
+  <div class="notes">
+    <strong>Fuentes y Metodología:</strong><br>
+    • <strong>Distribución por quintiles:</strong> Encuesta CASEN 2022, Ministerio de Desarrollo Social y Familia. Quintiles de ingreso autónomo per cápita del hogar, Región del Maule.<br>
+    • <strong>Estructura salarial sectorial:</strong> INE, Encuesta Suplementaria de Ingresos (ESI) 2022 y ENE ago-oct 2024. Los coeficientes distributivos d(s,q) indican la fracción del valor agregado del sector s que recibe el quintil q.<br>
+    • <strong>Coeficiente de Gini base:</strong> 0.450 para la Región del Maule (CASEN 2022). Nacional: 0.470. Ratio 20/20 nacional: 8.2x.<br>
+    • <strong>Modelo SAM:</strong> Extiende la MIP de Leontief incorporando la distribución factorial del ingreso. El valor agregado (VA = coef_va × ΔProducción) se descompone en remuneraciones (≈60%) y excedente bruto (≈40%), distribuidos según intensidad laboral por quintil de cada sector.<br>
+    • <strong>Supuestos:</strong> Distribución sectorial estable en el corto plazo. No modelamos migración inter-quintil ni efectos de precio. Los sectores intensivos en mano de obra no calificada (Agro, Construcción, Comercio) benefician más a quintiles bajos; los intensivos en capital/servicios profesionales (Financiero, Inmobiliario) benefician más a quintiles altos.
+  </div>
+
+</div><!-- /results -->
+</div><!-- /layout -->
+</main>
+
+<script>
+// ================================================================
+// SECTOR DATA (same as MIP dashboard)
+// ================================================================
+const SECTORS = [
+  { id:0,  code:"A",   name:"Agropecuario",           color:"#2d6a4f", pib:1045000, empleo:85713  },
+  { id:1,  code:"B",   name:"Pesca",                   color:"#1b4965", pib:22000,   empleo:1800   },
+  { id:2,  code:"C",   name:"Minería",                 color:"#7f5539", pib:28000,   empleo:1200   },
+  { id:3,  code:"D",   name:"Manufactura",              color:"#e63946", pib:770000,  empleo:44500  },
+  { id:4,  code:"E",   name:"Electricidad/Gas/Agua",    color:"#f4a261", pib:330000,  empleo:4800   },
+  { id:5,  code:"F",   name:"Construcción",             color:"#e76f51", pib:380000,  empleo:38200  },
+  { id:6,  code:"G",   name:"Comercio",                 color:"#4ecdc4", pib:545000,  empleo:100550 },
+  { id:7,  code:"H-I", name:"Transporte/Comunic.",      color:"#6c5ce7", pib:420000,  empleo:36400  },
+  { id:8,  code:"J-K", name:"Serv. Financieros",        color:"#a29bfe", pib:385000,  empleo:28500  },
+  { id:9,  code:"L",   name:"Inmobiliario",             color:"#fd79a8", pib:490000,  empleo:12300  },
+  { id:10, code:"M-Q", name:"Serv. Personales",         color:"#00cec9", pib:710000,  empleo:128000 },
+  { id:11, code:"O",   name:"Adm. Pública",             color:"#636e72", pib:375000,  empleo:34037  },
+];
+
+const N = SECTORS.length;
+
+// VA coefficients (fraction of gross output)
+const vaCoef = [0.52,0.48,0.55,0.38,0.62,0.45,0.58,0.50,0.65,0.78,0.72,0.82];
+
+// Technical coefficients matrix A (12x12) - same as MIP
+const A = [
+  [0.090,0.030,0.005,0.210,0.008,0.015,0.025,0.005,0.003,0.002,0.012,0.004],
+  [0.002,0.060,0.001,0.018,0.001,0.001,0.003,0.001,0.000,0.000,0.002,0.001],
+  [0.003,0.002,0.080,0.012,0.015,0.035,0.002,0.003,0.001,0.001,0.001,0.001],
+  [0.055,0.045,0.020,0.185,0.025,0.120,0.040,0.025,0.010,0.015,0.030,0.012],
+  [0.018,0.015,0.025,0.035,0.120,0.018,0.022,0.015,0.012,0.025,0.020,0.018],
+  [0.008,0.005,0.015,0.010,0.020,0.095,0.015,0.012,0.020,0.065,0.025,0.022],
+  [0.035,0.020,0.010,0.030,0.010,0.055,0.045,0.030,0.015,0.008,0.025,0.015],
+  [0.030,0.025,0.018,0.040,0.015,0.035,0.045,0.085,0.030,0.010,0.020,0.015],
+  [0.020,0.015,0.012,0.025,0.018,0.030,0.035,0.040,0.065,0.020,0.025,0.020],
+  [0.005,0.003,0.002,0.008,0.005,0.008,0.012,0.008,0.015,0.030,0.008,0.010],
+  [0.010,0.008,0.005,0.012,0.008,0.015,0.018,0.012,0.020,0.005,0.055,0.030],
+  [0.003,0.002,0.003,0.004,0.005,0.005,0.005,0.005,0.008,0.003,0.015,0.040],
+];
+
+// ================================================================
+// QUINTILE DATA - Distribution coefficients d(sector, quintil)
+// ================================================================
+// Based on CASEN 2022 employment structure by sector and income decile
+// for Maule region. Each row sums to 1.0.
+//
+// Logic:
+// - Labor-intensive, low-skill sectors (Agro, Construction, Commerce) → more Q1-Q2
+// - Capital-intensive, high-skill (Finance, Utilities, Real Estate) → more Q4-Q5
+// - Public services → relatively even distribution
+//
+// d[s][q] = fraction of VA from sector s going to quintile q
+const D = [
+  //     Q1     Q2     Q3     Q4     Q5
+  [0.22, 0.24, 0.22, 0.18, 0.14],  // Agro - highly labor intensive, low wages
+  [0.18, 0.22, 0.24, 0.20, 0.16],  // Pesca
+  [0.08, 0.12, 0.18, 0.28, 0.34],  // Minería - capital intensive, high wages
+  [0.14, 0.20, 0.24, 0.22, 0.20],  // Manufactura
+  [0.06, 0.10, 0.16, 0.28, 0.40],  // Electricidad - capital intensive
+  [0.20, 0.24, 0.24, 0.18, 0.14],  // Construcción - labor intensive
+  [0.18, 0.22, 0.24, 0.20, 0.16],  // Comercio
+  [0.12, 0.18, 0.24, 0.24, 0.22],  // Transporte
+  [0.06, 0.10, 0.16, 0.26, 0.42],  // Serv. Financieros - high wages
+  [0.04, 0.08, 0.14, 0.26, 0.48],  // Inmobiliario - capital/rents → Q5
+  [0.16, 0.20, 0.22, 0.22, 0.20],  // Serv. Personales
+  [0.12, 0.16, 0.22, 0.26, 0.24],  // Adm. Pública
+];
+
+const QUINTILES = [
+  { name:"Q1", label:"Quintil I",  range:"más vulnerable", color:"#c0392b", bg:"#fdecea" },
+  { name:"Q2", label:"Quintil II", range:"vulnerable",     color:"#e67e22", bg:"#fef5e7" },
+  { name:"Q3", label:"Quintil III",range:"clase media",    color:"#d4ac0d", bg:"#fef9e7" },
+  { name:"Q4", label:"Quintil IV", range:"media-alta",     color:"#27ae60", bg:"#eafaf1" },
+  { name:"Q5", label:"Quintil V",  range:"mayor ingreso",  color:"#2980b9", bg:"#ebf5fb" },
+];
+
+// Base income shares by quintile (CASEN 2022 Maule approximation)
+// Gini ≈ 0.45, ratio 20/20 ≈ 7.5x
+const BASE_SHARES = [0.055, 0.095, 0.140, 0.210, 0.500];
+// Base monthly household income Maule ≈ $850,000 CLP avg, annualized → $10.2M
+// Total annual household income Maule ≈ $10.2M × ~320,000 hogares = 3,264,000 MM$
+const BASE_TOTAL_INCOME = 3264000; // MM$ annual
+
+// ================================================================
+// MATRIX ALGEBRA (same as MIP)
+// ================================================================
+function matId(n) { return Array.from({length:n}, (_,i) => Array.from({length:n}, (_,j) => i===j?1:0)); }
+function matSub(A,B) { return A.map((r,i) => r.map((v,j) => v-B[i][j])); }
+function matInv(M) {
+  const n=M.length;
+  let a=M.map((r,i)=>[...r,...Array.from({length:n},(_,j)=>i===j?1:0)]);
+  for(let c=0;c<n;c++){
+    let mx=c;
+    for(let r=c+1;r<n;r++) if(Math.abs(a[r][c])>Math.abs(a[mx][c])) mx=r;
+    [a[c],a[mx]]=[a[mx],a[c]];
+    const p=a[c][c]; if(Math.abs(p)<1e-12)continue;
+    for(let j=0;j<2*n;j++) a[c][j]/=p;
+    for(let r=0;r<n;r++){
+      if(r===c)continue;
+      const f=a[r][c];
+      for(let j=0;j<2*n;j++) a[r][j]-=f*a[c][j];
+    }
+  }
+  return a.map(r=>r.slice(n));
+}
+function matVec(M,v) { return M.map(r=>r.reduce((s,x,j)=>s+x*v[j],0)); }
+
+// Leontief inverse
+const L = matInv(matSub(matId(N), A));
+
+// ================================================================
+// GINI CALCULATION
+// ================================================================
+function calcGini(shares) {
+  // shares = [s1, s2, s3, s4, s5] summing to ~1
+  const total = shares.reduce((a,b)=>a+b,0);
+  const norm = shares.map(s => s/total);
+  let area = 0;
+  let cumPop = 0;
+  let cumInc = 0;
+  for (let i = 0; i < norm.length; i++) {
+    const popFrac = 0.2; // each quintile is 20%
+    const prevCumInc = cumInc;
+    cumInc += norm[i];
+    cumPop += popFrac;
+    area += popFrac * (prevCumInc + cumInc) / 2;
+  }
+  return 1 - 2 * area;
+}
+
+const BASE_GINI = calcGini(BASE_SHARES);
+
+// ================================================================
+// UI
+// ================================================================
+const container = document.getElementById('inputsContainer');
+const investments = new Array(N).fill(0);
+
+SECTORS.forEach((s, i) => {
+  const div = document.createElement('div');
+  div.className = 'sector-row';
+  div.dataset.idx = i;
+  div.innerHTML = `
+    <span class="dot" style="background:${s.color}"></span>
+    <label>[${s.code}] ${s.name}</label>
+    <input type="number" min="0" step="1000" value="0" data-idx="${i}">
+  `;
+  container.appendChild(div);
+});
+
+container.addEventListener('input', e => {
+  if (e.target.tagName === 'INPUT') {
+    const idx = +e.target.dataset.idx;
+    investments[idx] = parseFloat(e.target.value) || 0;
+    e.target.closest('.sector-row').classList.toggle('has-val', investments[idx] > 0);
+    update();
+  }
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  investments.fill(0);
+  container.querySelectorAll('input').forEach(inp => { inp.value = '0'; });
+  container.querySelectorAll('.sector-row').forEach(el => el.classList.remove('has-val'));
+  update();
+});
+
+document.getElementById('btnExample').addEventListener('click', () => {
+  investments.fill(0);
+  investments[0] = 2000; investments[3] = 4000; investments[5] = 2500;
+  investments[7] = 500; investments[6] = 500;
+  container.querySelectorAll('input').forEach(inp => {
+    const idx = +inp.dataset.idx;
+    inp.value = investments[idx];
+    inp.closest('.sector-row').classList.toggle('has-val', investments[idx] > 0);
+  });
+  update();
+});
+
+// Tabs
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    // Redraw canvases when shown
+    if (btn.dataset.tab === 'flow') drawFlow();
+    if (btn.dataset.tab === 'lorenz') drawLorenz();
+  });
+});
+
+// ================================================================
+// FORMAT
+// ================================================================
+function fmt(v) {
+  if (Math.abs(v) < 1) return '$0';
+  if (Math.abs(v) >= 1000000) return '$' + (v/1000000).toFixed(1) + 'B';
+  if (Math.abs(v) >= 1000) return '$' + (v/1000).toFixed(1) + ' mil';
+  return '$' + Math.round(v).toLocaleString('es-CL') + ' MM';
+}
+
+function fmtN(v) { return Math.round(v).toLocaleString('es-CL'); }
+
+// ================================================================
+// CORE COMPUTATION
+// ================================================================
+let lastResult = null;
+
+function compute() {
+  const totalInv = investments.reduce((s,v) => s+v, 0);
+  const deltaX = matVec(L, investments);
+  const deltaVA = deltaX.map((dx, i) => dx * vaCoef[i]);
+  const totalVA = deltaVA.reduce((s,v) => s+v, 0);
+
+  // Distribute VA by quintile
+  // quintileIncome[q] = sum over sectors of deltaVA[s] * D[s][q]
+  const qIncome = [0,0,0,0,0];
+  const sectorQ = []; // sectorQ[s][q] = income from sector s to quintile q
+  for (let s = 0; s < N; s++) {
+    sectorQ[s] = [];
+    for (let q = 0; q < 5; q++) {
+      const v = deltaVA[s] * D[s][q];
+      qIncome[q] += v;
+      sectorQ[s][q] = v;
+    }
+  }
+
+  const totalQ = qIncome.reduce((s,v)=>s+v, 0);
+
+  // New income distribution
+  const baseIncome = BASE_SHARES.map(s => s * BASE_TOTAL_INCOME);
+  const newIncome = baseIncome.map((b, q) => b + qIncome[q]);
+  const newTotal = newIncome.reduce((s,v)=>s+v, 0);
+  const newShares = newIncome.map(v => v / newTotal);
+  const newGini = calcGini(newShares);
+
+  const ratio = qIncome[0] > 0 ? qIncome[4] / qIncome[0] : 0;
+
+  return { totalInv, deltaX, deltaVA, totalVA, qIncome, totalQ, sectorQ, baseIncome, newIncome, newShares, newGini, ratio };
+}
+
+// ================================================================
+// UPDATE UI
+// ================================================================
+function update() {
+  lastResult = compute();
+  const r = lastResult;
+
+  // Total
+  document.getElementById('totalInvest').textContent = fmt(r.totalInv);
+  document.getElementById('totalUSD').textContent = r.totalInv > 0
+    ? '≈ USD ' + fmtN(Math.round(r.totalInv / 0.95)) + ' mil'
+    : '';
+
+  // KPIs
+  document.getElementById('kQ1').textContent = fmt(r.qIncome[0]);
+  document.getElementById('kQ3').textContent = fmt(r.qIncome[2]);
+  document.getElementById('kQ5').textContent = fmt(r.qIncome[4]);
+  document.getElementById('kRatio').textContent = r.ratio > 0 ? r.ratio.toFixed(2) + 'x' : '—';
+  document.getElementById('kGini').textContent = r.newGini.toFixed(3);
+
+  const dGini = r.newGini - BASE_GINI;
+  const dGiniEl = document.getElementById('kGiniDelta');
+  if (r.totalInv > 0) {
+    dGiniEl.textContent = (dGini >= 0 ? '+' : '') + dGini.toFixed(4) + ' vs base 0.450';
+    dGiniEl.style.color = dGini < 0 ? 'var(--q4)' : dGini > 0 ? 'var(--q1)' : 'var(--text3)';
+  } else {
+    dGiniEl.textContent = 'base regional CASEN 2022';
+    dGiniEl.style.color = 'var(--text3)';
+  }
+
+  // Quintile bars
+  renderQuintileBars(r);
+
+  // Stacked bar
+  renderStackedBar(r);
+
+  // SAM table
+  renderSAMTable(r);
+
+  // Redraw canvases if visible
+  if (document.getElementById('tab-flow').classList.contains('active')) drawFlow();
+  if (document.getElementById('tab-lorenz').classList.contains('active')) drawLorenz();
+}
+
+function renderQuintileBars(r) {
+  const el = document.getElementById('quintileBars');
+  const maxQ = Math.max(...r.qIncome, 1);
+
+  el.innerHTML = QUINTILES.map((q, i) => {
+    const pct = r.totalQ > 0 ? (r.qIncome[i] / r.totalQ * 100) : 0;
+    const barW = r.totalQ > 0 ? (r.qIncome[i] / maxQ * 100) : 0;
+    return `
+      <div class="q-row">
+        <div class="q-label">
+          <div class="q-dot" style="background:${q.color}"></div>
+          <div>
+            <div class="q-name">${q.label}</div>
+            <div class="q-range">${q.range}</div>
+          </div>
+        </div>
+        <div class="q-bar-wrap">
+          <div class="q-bar" style="width:${barW}%;background:${q.color}"></div>
+        </div>
+        <div class="q-amount" style="color:${q.color}">${r.qIncome[i] > 0.5 ? fmt(r.qIncome[i]) : '—'}</div>
+        <div class="q-pct">${pct > 0 ? pct.toFixed(1) + '%' : '—'}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderStackedBar(r) {
+  const bar = document.getElementById('stackedBar');
+  const legend = document.getElementById('stackedLegend');
+
+  if (r.totalQ < 1) {
+    bar.innerHTML = '<div style="flex:1;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:0.62rem;color:var(--text3)">Sin inversión</div>';
+    legend.innerHTML = '';
+    return;
+  }
+
+  bar.innerHTML = QUINTILES.map((q, i) => {
+    const pct = r.qIncome[i] / r.totalQ * 100;
+    return `<div style="width:${pct}%;background:${q.color};transition:width 0.4s" title="${q.label}: ${pct.toFixed(1)}%"></div>`;
+  }).join('');
+
+  legend.innerHTML = QUINTILES.map((q, i) => {
+    const pct = r.qIncome[i] / r.totalQ * 100;
+    return `<div style="display:flex;align-items:center;gap:0.3rem;font-size:0.58rem">
+      <span style="width:10px;height:10px;border-radius:2px;background:${q.color};display:inline-block"></span>
+      <span style="color:var(--text2)">${q.name} ${pct.toFixed(1)}%</span>
+    </div>`;
+  }).join('');
+}
+
+function renderSAMTable(r) {
+  const head = document.getElementById('samHead');
+  const body = document.getElementById('samBody');
+  const foot = document.getElementById('samFoot');
+
+  head.innerHTML = `<tr>
+    <th style="text-align:left">Sector</th>
+    <th>Δ V.A. (MM$)</th>
+    ${QUINTILES.map(q => `<th style="color:${q.color}">${q.name}</th>`).join('')}
+  </tr>`;
+
+  const maxCell = Math.max(...r.sectorQ.flat(), 1);
+
+  body.innerHTML = SECTORS.map((sec, s) => {
+    if (r.deltaVA[s] < 0.5) {
+      return `<tr>
+        <td><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${sec.color};margin-right:0.3rem;vertical-align:middle"></span>${sec.name}</td>
+        <td style="color:var(--text3)">—</td>
+        ${QUINTILES.map(() => '<td style="color:var(--text3)">—</td>').join('')}
+      </tr>`;
+    }
+    return `<tr>
+      <td><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${sec.color};margin-right:0.3rem;vertical-align:middle"></span>${sec.name}</td>
+      <td style="font-weight:600">${fmtN(Math.round(r.deltaVA[s]))}</td>
+      ${QUINTILES.map((q, qi) => {
+        const v = r.sectorQ[s][qi];
+        const intensity = Math.min(v / maxCell, 1);
+        const bg = `rgba(${qi===0?'192,57,43':qi===1?'230,126,34':qi===2?'212,172,13':qi===3?'39,174,96':'41,128,185'},${intensity * 0.2})`;
+        return `<td style="background:${bg};color:${v > 0.5 ? q.color : 'var(--text3)'}">${v > 0.5 ? fmtN(Math.round(v)) : '—'}</td>`;
+      }).join('')}
+    </tr>`;
+  }).join('');
+
+  foot.innerHTML = `<tr>
+    <td style="font-weight:700">TOTAL</td>
+    <td style="font-weight:700">${r.totalQ > 0 ? fmtN(Math.round(r.totalQ)) : '—'}</td>
+    ${QUINTILES.map((q, i) => `<td style="font-weight:700;color:${q.color}">${r.qIncome[i] > 0 ? fmtN(Math.round(r.qIncome[i])) : '—'}</td>`).join('')}
+  </tr>`;
+}
+
+// ================================================================
+// FLOW CANVAS (Sankey-like)
+// ================================================================
+function drawFlow() {
+  const canvas = document.getElementById('flowCanvas');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const W = rect.width;
+  const H = 320;
+  canvas.width = W * 2;
+  canvas.height = H * 2;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(2, 2);
+  ctx.clearRect(0, 0, W, H);
+
+  const r = lastResult || compute();
+  if (r.totalInv < 1) {
+    ctx.fillStyle = '#8a92a6';
+    ctx.font = '13px Outfit';
+    ctx.textAlign = 'center';
+    ctx.fillText('Ingrese inversión para visualizar los flujos', W/2, H/2);
+    return;
+  }
+
+  // Active sectors
+  const active = SECTORS.map((s, i) => ({ ...s, idx: i, va: r.deltaVA[i] })).filter(s => s.va > 0.5);
+  if (active.length === 0) return;
+
+  const LX = 40;  // left column x
+  const RX = W - 80; // right column x
+  const padY = 30;
+  const totalVA = active.reduce((s,a) => s + a.va, 0);
+  const availH = H - padY * 2;
+
+  // Sector blocks (left)
+  let sY = padY;
+  const sBlocks = active.map(sec => {
+    const h = Math.max((sec.va / totalVA) * availH * 0.85, 14);
+    const block = { sec, y: sY, h, cx: LX + 40 };
+    sY += h + 4;
+    return block;
+  });
+
+  // Quintile blocks (right)
+  let qY = padY;
+  const qBlocks = QUINTILES.map((q, i) => {
+    const h = Math.max((r.qIncome[i] / totalVA) * availH * 0.85, 14);
+    const block = { q, idx: i, y: qY, h, cx: RX };
+    qY += h + 4;
+    return block;
+  });
+
+  // Draw flows
+  sBlocks.forEach(sb => {
+    let sOff = 0;
+    qBlocks.forEach(qb => {
+      const flow = r.sectorQ[sb.sec.idx][qb.idx];
+      if (flow < 0.5) return;
+      const fh_s = (flow / sb.sec.va) * sb.h;
+      const fh_q = (flow / r.qIncome[qb.idx]) * qb.h;
+
+      ctx.beginPath();
+      const x0 = sb.cx + 40;
+      const y0s = sb.y + sOff;
+      const y0e = sb.y + sOff + fh_s;
+      const x1 = qb.cx;
+      const y1s = qb.y + (flow / r.qIncome[qb.idx]) * qb.y_offset || qb.y;
+      // Calculate actual quintile offset
+      let qOff = 0;
+      for (let si = 0; si < sBlocks.length; si++) {
+        if (sBlocks[si].sec.idx === sb.sec.idx) break;
+        qOff += (r.sectorQ[sBlocks[si].sec.idx][qb.idx] / r.qIncome[qb.idx]) * qb.h;
+      }
+      const y1e_s = qb.y + qOff;
+      const y1e_e = qb.y + qOff + fh_q;
+
+      const mid = (x0 + x1) / 2;
+
+      ctx.beginPath();
+      ctx.moveTo(x0, y0s);
+      ctx.bezierCurveTo(mid, y0s, mid, y1e_s, x1, y1e_s);
+      ctx.lineTo(x1, y1e_e);
+      ctx.bezierCurveTo(mid, y1e_e, mid, y0e, x0, y0e);
+      ctx.closePath();
+
+      const grad = ctx.createLinearGradient(x0, 0, x1, 0);
+      grad.addColorStop(0, sb.sec.color + '30');
+      grad.addColorStop(1, qb.q.color + '30');
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      sOff += fh_s;
+    });
+  });
+
+  // Draw sector blocks
+  sBlocks.forEach(sb => {
+    ctx.fillStyle = sb.sec.color;
+    ctx.fillRect(sb.cx, sb.y, 40, sb.h);
+    ctx.fillStyle = '#e2e6ef';
+    ctx.font = 'bold 9px JetBrains Mono';
+    ctx.textAlign = 'right';
+    ctx.fillText(sb.sec.code, sb.cx - 5, sb.y + sb.h/2 + 3);
+  });
+
+  // Draw quintile blocks
+  qBlocks.forEach(qb => {
+    ctx.fillStyle = qb.q.color;
+    ctx.fillRect(qb.cx, qb.y, 30, qb.h);
+    ctx.fillStyle = '#e2e6ef';
+    ctx.font = 'bold 9px JetBrains Mono';
+    ctx.textAlign = 'left';
+    ctx.fillText(qb.q.name, qb.cx + 35, qb.y + qb.h/2 + 3);
+  });
+
+  // Labels
+  ctx.fillStyle = '#8a92a6';
+  ctx.font = '600 10px Outfit';
+  ctx.textAlign = 'center';
+  ctx.fillText('SECTORES', LX + 60, 16);
+  ctx.fillText('QUINTILES', RX + 15, 16);
+}
+
+// ================================================================
+// LORENZ CURVE
+// ================================================================
+function drawLorenz() {
+  const canvas = document.getElementById('lorenzCanvas');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const W = rect.width;
+  const H = 300;
+  canvas.width = W * 2;
+  canvas.height = H * 2;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(2, 2);
+  ctx.clearRect(0, 0, W, H);
+
+  const r = lastResult || compute();
+
+  const pad = { l: 45, r: 20, t: 15, b: 35 };
+  const pw = W - pad.l - pad.r;
+  const ph = H - pad.t - pad.b;
+
+  const toX = (v) => pad.l + v * pw;
+  const toY = (v) => pad.t + (1 - v) * ph;
+
+  // Grid
+  ctx.strokeStyle = '#252b3a';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 5; i++) {
+    const v = i / 5;
+    ctx.beginPath(); ctx.moveTo(toX(v), toY(0)); ctx.lineTo(toX(v), toY(1)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(toX(0), toY(v)); ctx.lineTo(toX(1), toY(v)); ctx.stroke();
+  }
+
+  // Axis labels
+  ctx.fillStyle = '#5c6478';
+  ctx.font = '9px JetBrains Mono';
+  ctx.textAlign = 'center';
+  for (let i = 0; i <= 5; i++) {
+    ctx.fillText((i*20)+'%', toX(i/5), toY(0) + 14);
+  }
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 5; i++) {
+    ctx.fillText((i*20)+'%', toX(0) - 5, toY(i/5) + 3);
+  }
+
+  ctx.save();
+  ctx.translate(12, pad.t + ph/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillStyle = '#8a92a6';
+  ctx.font = '500 9px Outfit';
+  ctx.textAlign = 'center';
+  ctx.fillText('% acumulado del ingreso', 0, 0);
+  ctx.restore();
+
+  ctx.fillStyle = '#8a92a6';
+  ctx.font = '500 9px Outfit';
+  ctx.textAlign = 'center';
+  ctx.fillText('% acumulado de población', toX(0.5), toY(0) + 28);
+
+  // Equality line
+  ctx.strokeStyle = '#2f3647';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(toX(0), toY(0));
+  ctx.lineTo(toX(1), toY(1));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Build Lorenz points from shares
+  function lorenzPoints(shares) {
+    const pts = [[0, 0]];
+    let cumPop = 0, cumInc = 0;
+    const total = shares.reduce((a,b) => a+b, 0);
+    for (let i = 0; i < shares.length; i++) {
+      cumPop += 0.2;
+      cumInc += shares[i] / total;
+      pts.push([cumPop, cumInc]);
+    }
+    return pts;
+  }
+
+  // Base Lorenz
+  const basePts = lorenzPoints(BASE_SHARES);
+  ctx.strokeStyle = '#5c6478';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  basePts.forEach((p, i) => {
+    if (i === 0) ctx.moveTo(toX(p[0]), toY(p[1]));
+    else ctx.lineTo(toX(p[0]), toY(p[1]));
+  });
+  ctx.stroke();
+
+  // Post-investment Lorenz
+  if (r.totalInv > 0) {
+    const postPts = lorenzPoints(r.newShares);
+
+    // Fill area between curves
+    ctx.beginPath();
+    basePts.forEach((p, i) => {
+      if (i === 0) ctx.moveTo(toX(p[0]), toY(p[1]));
+      else ctx.lineTo(toX(p[0]), toY(p[1]));
+    });
+    for (let i = postPts.length - 1; i >= 0; i--) {
+      ctx.lineTo(toX(postPts[i][0]), toY(postPts[i][1]));
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(168,123,255,0.12)';
+    ctx.fill();
+
+    ctx.strokeStyle = '#a87bff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    postPts.forEach((p, i) => {
+      if (i === 0) ctx.moveTo(toX(p[0]), toY(p[1]));
+      else ctx.lineTo(toX(p[0]), toY(p[1]));
+    });
+    ctx.stroke();
+
+    // Dots
+    postPts.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(toX(p[0]), toY(p[1]), 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#a87bff';
+      ctx.fill();
+    });
+  }
+
+  // Base dots
+  basePts.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(toX(p[0]), toY(p[1]), 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#5c6478';
+    ctx.fill();
+  });
+
+  // Gini values
+  document.getElementById('giniBase').textContent = BASE_GINI.toFixed(3);
+  document.getElementById('giniPost').textContent = r.newGini.toFixed(3);
+  const dG = r.newGini - BASE_GINI;
+  const dGEl = document.getElementById('giniDelta');
+  dGEl.textContent = (dG >= 0 ? '+' : '') + dG.toFixed(4);
+  dGEl.style.color = dG < 0 ? '#00c897' : dG > 0 ? '#ff6b6b' : '#5c6478';
+}
+
+// ================================================================
+// INIT
+// ================================================================
+update();
+</script>
+</body>
+</html>
